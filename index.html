@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Stripper - TekiDeki</title>
+<meta name="description" content="Remove empty lines, extra spaces and tabs from text locally. No upload, no server.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root { --bg: #0b0f19; --fg: #e5e7eb; --muted: #94a3b8; --accent: #38bdf8; --card: #111827; --border: #1f2937; --ok: #22c55e; --err: #f87171; --input: #1f2937; }
+  .light { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0ea5e9; --card: #ffffff; --border: #cbd5e1; --ok: #15803d; --err: #dc2626; --input: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body { line-height: 1.5; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  header { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.125rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .theme-toggle { background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .theme-toggle:hover { background: var(--border); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.875rem; color: var(--muted); margin-bottom: 0.375rem; font-weight: 500; }
+  .form-group input[type="checkbox"] { margin-right: 0.5rem; accent-color: var(--accent); }
+  .options { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9375rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.75rem; outline: none; width: 100%; min-height: 300px; resize: vertical; }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  .result-card { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1.5rem; }
+  .result-label { font-size: 0.875rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+  .btn-row { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; justify-content: center; }
+  button { background: var(--accent); color: #000; border: none; padding: 0.625rem 1rem; border-radius: 0.625rem; font-weight: 600; cursor: pointer; font-size: 0.9375rem; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: var(--border); color: var(--fg); }
+  footer { grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .error-msg { color: var(--err); font-size: 0.8125rem; margin-top: 0.5rem; grid-column: 1 / -1; text-align: center; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.25rem; grid-column: 1 / -1; text-align: center; }
+  .stats { display: flex; gap: 1rem; margin-top: 0.5rem; font-size: 0.875rem; color: var(--muted); }
+  .stats b { color: var(--fg); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Text Stripper</h1>
+        <div class="subtitle">Remove empty lines, extra spaces and tabs from text locally. No upload, no server.</div>
+      </div>
+      <div class="controls">
+        <button class="theme-toggle" id="themeToggle" aria-label="Switch theme">&#9728;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div>
+      <div class="options">
+        <label><input type="checkbox" id="optEmptyLines" checked> Remove empty lines</label>
+        <label><input type="checkbox" id="optExtraSpaces" checked> Collapse multiple spaces to one</label>
+        <label><input type="checkbox" id="optTabs"> Replace tabs with spaces</label>
+        <label><input type="checkbox" id="optTrimLines"> Trim leading/trailing spaces on each line</label>
+        <label><input type="checkbox" id="optLowercase"> Convert to lowercase</label>
+        <label><input type="checkbox" id="optUppercase"> Convert to uppercase</label>
+      </div>
+      <div class="form-group">
+        <label>Input text</label>
+        <textarea id="inputText" placeholder="Paste your text here..."></textarea>
+      </div>
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+    <div class="result-card">
+      <div class="form-group">
+        <label>Result</label>
+        <textarea id="outputText" readonly></textarea>
+      </div>
+      <div class="stats">
+        <span><b id="statChars">0</b> chars</span>
+        <span><b id="statLines">0</b> lines</span>
+        <span><b id="statRemoved">0</b> removed</span>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="copyBtn">Copy result</button>
+      <button class="secondary" id="clearBtn">Clear</button>
+      <button class="secondary" id="downloadBtn">Download .txt</button>
+    </div>
+    <div class="hint">Text processing runs in your browser. Nothing is sent to any server.</div>
+  </main>
+  <footer>
+    <div>TekiDeki - small, fast web tools. Privacy first.</div>
+    <div style="margin-left:auto;">
+      <a href="https://paypal.me/TekiDeki" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+
+<script>
+(function() {
+  'use strict';
+
+  var inputText = document.getElementById('inputText');
+  var outputText = document.getElementById('outputText');
+  var optEmptyLines = document.getElementById('optEmptyLines');
+  var optExtraSpaces = document.getElementById('optExtraSpaces');
+  var optTabs = document.getElementById('optTabs');
+  var optTrimLines = document.getElementById('optTrimLines');
+  var optLowercase = document.getElementById('optLowercase');
+  var optUppercase = document.getElementById('optUppercase');
+  var statChars = document.getElementById('statChars');
+  var statLines = document.getElementById('statLines');
+  var statRemoved = document.getElementById('statRemoved');
+  var copyBtn = document.getElementById('copyBtn');
+  var clearBtn = document.getElementById('clearBtn');
+  var downloadBtn = document.getElementById('downloadBtn');
+  var errorMsg = document.getElementById('errorMsg');
+
+  var inputs = [inputText, optEmptyLines, optExtraSpaces, optTabs, optTrimLines, optLowercase, optUppercase];
+
+  function process() {
+    errorMsg.textContent = '';
+    var text = inputText.value;
+    var originalLen = text.length;
+    var originalLines = text.split(/\r\n|\r|\n/).length;
+
+    if (optTabs.checked) {
+      text = text.replace(/\t/g, '    ');
+    }
+
+    if (optTrimLines.checked) {
+      text = text.split(/\r\n|\r|\n/).map(function(line) {
+        return line.replace(/^\s+|\s+$/g, '');
+      }).join('\n');
+    }
+
+    if (optEmptyLines.checked) {
+      text = text.split(/\r\n|\r|\n/).filter(function(line) {
+        return line.trim() !== '';
+      }).join('\n');
+    }
+
+    if (optExtraSpaces.checked) {
+      text = text.replace(/[ \t]{2,}/g, ' ');
+    }
+
+    if (optLowercase.checked) {
+      text = text.toLowerCase();
+    }
+    if (optUppercase.checked) {
+      text = text.toUpperCase();
+    }
+
+    outputText.value = text;
+
+    statChars.textContent = text.length;
+    statLines.textContent = text.split(/\r\n|\r|\n/).length;
+    statRemoved.textContent = Math.max(0, originalLen - text.length);
+  }
+
+  inputs.forEach(function(el) {
+    el.addEventListener('input', process);
+  });
+
+  copyBtn.addEventListener('click', function() {
+    navigator.clipboard.writeText(outputText.value).then(function() {
+      var old = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(function() { copyBtn.textContent = old; }, 1200);
+    });
+  });
+
+  clearBtn.addEventListener('click', function() {
+    inputText.value = '';
+    outputText.value = '';
+    statChars.textContent = '0';
+    statLines.textContent = '0';
+    statRemoved.textContent = '0';
+    errorMsg.textContent = '';
+  });
+
+  downloadBtn.addEventListener('click', function() {
+    var blob = new Blob([outputText.value], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'stripped-text.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    document.documentElement.classList.toggle('light');
+  });
+
+  process();
+})();
+</script>
+</body>
+</html>
